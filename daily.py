@@ -93,17 +93,33 @@ def generate(previous_draft=None):
                 raise ValueError("이전 질문과 유사하여 중단")
     return {k:card[k] for k in [*keys,"hashtags"]} | {"date":key}
 
-def cloud_url():
+CAPTION_KO = "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요."
+CAPTION_EN = "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+INVITE_EN = "What came to mind as you read this question? Share your thoughts in the comments."
+INVITE_KO = "이 질문을 읽고 어떤 생각이 떠올랐나요? 댓글로 들려주세요."
+
+def post_caption(card):
+    return "\n\n".join([CAPTION_KO, CAPTION_EN, " ".join(card["hashtags"])])
+
+def finish_slides(target, card):
+    card.update(caption_ko=CAPTION_KO, caption_en=CAPTION_EN)
+    invite = dict(card, question_en=INVITE_EN, question_ko=INVITE_KO)
+    invite.pop("fixedLines", None)
+    render(invite, target/"invite.jpg")
+    (target/"caption.txt").write_text(post_caption(card), encoding="utf-8")
+    (target/"card.json").write_text(json.dumps([card, invite], ensure_ascii=False, indent=2))
+
+def cloud_url(filename):
     base="https://api.cloudinary.com/v1_1/"+env["CLOUD_NAME"]
     usage=api("Cloudinary","GET",base+"/usage",auth=(env["CLOUD_KEY"],env["CLOUD_SECRET"]))
     credits=usage.get("credits",{})
     if (usage.get("plan","").lower()!="free" or not isinstance(credits.get("usage"),(float,int))
         or not isinstance(credits.get("limit"),(float,int)) or not 0<=credits["usage"]<0.9*credits["limit"]):
         halt("Cloudinary 무료 플랜 또는 90% 여유 기준 확인")
-    data={"public_id":"thinking-note/"+key,"timestamp":str(int(time.time())),"overwrite":"false"}
+    data={"public_id":"thinking-note/"+key+"-"+Path(filename).stem,"timestamp":str(int(time.time())),"overwrite":"false"}
     signed="&".join(f"{k}={data[k]}" for k in sorted(data))
     data.update(signature=hashlib.sha1((signed+env["CLOUD_SECRET"]).encode()).hexdigest(),api_key=env["CLOUD_KEY"])
-    with (folder/"card.jpg").open("rb") as image:
+    with (folder/filename).open("rb") as image:
         return api("Cloudinary","POST",base+"/image/upload",files={"file":image},data=data)["secure_url"]
 
 def create_card(target):
@@ -114,7 +130,7 @@ def create_card(target):
         print("질문 공간을 초과해 짧은 질문으로 한 번 다시 생성합니다.", flush=True)
         card=generate(previous_draft=card)
         render(card,target/"card.jpg")
-    (target/"card.json").write_text(json.dumps([card],ensure_ascii=False,indent=2))
+    finish_slides(target, card)
     return card
 
 def instagram_base(version, account, headers):
@@ -134,6 +150,17 @@ def instagram_base(version, account, headers):
         if str(data.get("id")) == account and data.get("username"):
             return base
     raise SystemExit("Instagram 계정 조회 실패. IG_ID와 IG_TOKEN의 계정, 권한, 만료 여부를 확인하세요.")
+
+def wait_ready(base, container, header):
+    for attempt in range(6):
+        status=api("IG status","GET",base+container,headers=header,params={"fields":"status_code"})["status_code"]
+        if status=="FINISHED":
+            break
+        if status!="IN_PROGRESS":
+            raise ValueError("컨테이너 상태 "+status)
+        time.sleep(10)
+    else:
+        raise ValueError("처리 대기 시간 초과")
 
 def run(mode):
     if "_paused" in history:
@@ -155,8 +182,13 @@ def run(mode):
         raise SystemExit("오늘의 preview를 먼저 실행하세요.")
     if not entry:
         card=create_card(folder)
-        entry=history[key]={"state":"draft","card":card}
+        entry=history[key]={"state":"draft","card":card,"format":"carousel"}
         save("Save reviewed content candidate "+key)
+    elif entry.get("format") != "carousel":
+        finish_slides(folder, entry["card"])
+        entry.pop("container", None)
+        entry["format"] = "carousel"
+        save("Prepare two-slide draft "+key)
     if mode=="preview":
         return
     if mode not in ("preflight","daily","publish"):
@@ -170,20 +202,18 @@ def run(mode):
     base=instagram_base(version,env["IG_ID"],header)
     user=base+env["IG_ID"]
     if "container" not in entry:
-        card=entry["card"]
-        caption="\n\n".join([card["question_en"],card["question_ko"],card["caption_en"],card["caption_ko"]," ".join(card["hashtags"])])
-        url=cloud_url()
-        entry["container"]=api("IG media","POST",user+"/media",headers=header,data={"image_url":url,"caption":caption})["id"]
+        children = []
+        for filename in ("card.jpg", "invite.jpg"):
+            url = cloud_url(filename)
+            child = api("IG slide","POST",user+"/media",headers=header,
+                        data={"image_url":url,"is_carousel_item":"true"})["id"]
+            wait_ready(base, child, header)
+            children.append(child)
+        entry["container"] = api("IG carousel","POST",user+"/media",headers=header,
+                                 data={"media_type":"CAROUSEL","children":",".join(children),
+                                       "caption":post_caption(entry["card"])})["id"]
         save("Save unpublished container "+key)
-    for attempt in range(6):
-        status=api("IG status","GET",base+entry["container"],headers=header,params={"fields":"status_code"})["status_code"]
-        if status=="FINISHED":
-            break
-        if status!="IN_PROGRESS":
-            raise ValueError("컨테이너 상태 "+status)
-        time.sleep(10)
-    else:
-        raise ValueError("처리 대기 시간 초과")
+    wait_ready(base, entry["container"], header)
     if mode=="preflight":
         print("게시 전 테스트 성공: Instagram 이미지 처리 FINISHED · 피드 게시 호출 없음")
         return
