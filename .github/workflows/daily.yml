@@ -8,7 +8,7 @@ on:
       mode:
         type: choice
         description: 실행 단계
-        options: [preview, preflight, publish]
+        options: [preview, sample, preflight, publish]
         default: preview
       approval:
         type: string
@@ -49,3 +49,10 @@ jobs:
           CLOUD_SECRET: ${{ secrets.CLOUD_SECRET }}
           IG_ID: ${{ secrets.IG_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'sample'
+        with:
+          name: sample-preview
+          path: sample-preview/
+          retention-days: 1
+          if-no-files-found: error

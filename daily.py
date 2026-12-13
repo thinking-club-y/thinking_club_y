@@ -106,12 +106,28 @@ def cloud_url():
     with (folder/"card.jpg").open("rb") as image:
         return api("Cloudinary","POST",base+"/image/upload",files={"file":image},data=data)["secure_url"]
 
+def create_card(target):
+    card=generate()
+    try:
+        render(card,target/"card.jpg")
+    except QuestionTooLong:
+        print("질문 공간을 초과해 짧은 질문으로 한 번 다시 생성합니다.", flush=True)
+        card=generate(previous_draft=card)
+        render(card,target/"card.jpg")
+    (target/"card.json").write_text(json.dumps([card],ensure_ascii=False,indent=2))
+    return card
+
 def run(mode):
     if "_paused" in history:
         raise SystemExit("운영 일시중지. history.json 확인")
     if env.get("FREE_CONFIRMED")!="YES":
         raise SystemExit("무료 계정 설정 확인 필요")
     folder.mkdir(parents=True,exist_ok=True)
+    if mode == "sample":
+        target = Path("sample-preview")
+        target.mkdir(exist_ok=True)
+        create_card(target)
+        return
     entry=history.get(key)
     if entry and entry["state"] in ("published","publishing"):
         if entry["state"]=="publishing":
@@ -120,14 +136,7 @@ def run(mode):
     if mode=="publish" and not entry:
         raise SystemExit("오늘의 preview를 먼저 실행하세요.")
     if not entry:
-        card=generate()
-        try:
-            render(card,folder/"card.jpg")
-        except QuestionTooLong:
-            print("질문 공간을 초과해 짧은 질문으로 한 번 다시 생성합니다.", flush=True)
-            card=generate(previous_draft=card)
-            render(card,folder/"card.jpg")
-        (folder/"card.json").write_text(json.dumps([card],ensure_ascii=False,indent=2))
+        card=create_card(folder)
         entry=history[key]={"state":"draft","card":card}
         save("Save reviewed content candidate "+key)
     if mode=="preview":
