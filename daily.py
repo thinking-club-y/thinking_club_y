@@ -30,10 +30,11 @@ def halt(message):
     raise SystemExit(message)
 
 def api(label, method, url, **kwargs):
-    attempts = 3 if label == "Gemini" else 1
+    attempts = 2 if label == "Gemini" else 1
+    timeout = (10, 120) if label == "Gemini" else 40
     for attempt in range(1, attempts + 1):
         try:
-            response = requests.request(method, url, timeout=40, allow_redirects=False, **kwargs)
+            response = requests.request(method, url, timeout=timeout, allow_redirects=False, **kwargs)
         except requests.RequestException as exc:
             # Some exception messages contain headers. Log only the exception type.
             reason = type(exc).__name__
