@@ -62,16 +62,13 @@ def normalized(value):
 def generate(previous_draft=None):
     previous=[r["card"] for r in history.values() if isinstance(r,dict) and "card" in r]
     keys=["question_en","question_ko","caption_en","caption_ko"]
-    prompt=("Write one self-contained open-ended humanities discussion question for "+THEMES[today.weekday()][0]+
-            ". Frame a tension between defensible interpretations, or ask under what conditions two things are linked. Invite reasoning in everyday language. Style references only, never repeat: 예술 작품의 가치는 창작자의 의도에서 비롯되는가, 감상자의 해석에서 비롯되는가? 경제성장과 개인의 행복은 비례하는가? Avoid yes/no trivia and forced binaries. Natural equivalent Korean and English. Each caption invites a specific example in comments. "
-            "Return only JSON with string fields "+", ".join(keys)+" and hashtags (3 to 5 Korean/English #tags). "
-            "Avoid repeating these topics: "+json.dumps([c["question_en"] for c in previous[-90:]],ensure_ascii=False))
-    prompt += (" Put logical clarity first. Give the reader enough context to see why the question arises. "
-               "Use a concrete situation or a clear condition where helpful. Do not assume that two "
-               "possibilities exclude each other, or that one thing causes another without support. "
-               "Before answering, check that both translations ask the same question with the same "
-               "premise and that a reader can reasonably defend different answers. Each language "
-               "has space for up to 250 characters, including spaces; use only what the thought needs.")
+    guide = Path(__file__).with_name("QUESTION_GUIDE.md").read_text(encoding="utf-8")
+    prompt = (guide + "\n오늘의 분야: " + THEMES[today.weekday()][0].replace("\n", " / ")
+              + "\n오늘 분야의 기준을 따라 새 질문을 작성한다. "
+              + "JSON 객체만 출력한다. 문자열 필드: " + ", ".join(keys)
+              + ". hashtags는 한영 해시태그 3~5개의 배열이다. "
+              + "이미 사용한 다음 질문과 논점이 겹치지 않게 한다: "
+              + json.dumps([c["question_en"] for c in previous[-90:]], ensure_ascii=False))
     if previous_draft:
         prompt += (" Edit this draft to fit a smaller space. Keep the same premise and question, "
                    "remove only redundant wording, and keep captions aligned: "
