@@ -4,7 +4,7 @@ import sys
 from functools import lru_cache
 from datetime import date
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 THEMES = [('Economics', '#082C52', '#FFE500'), ('Psychology', '#F395B2', '#00534F'), ('History', '#795C45', '#CEFF30'), ('Science\nTechnology', '#009CB8', '#F6FF00'), ('Philosophy', '#59418C', '#FFB800'), ('Politics\nGlobal Affairs', '#00544D', '#DFEF29'), ('Arts\nCulture', '#E64C20', '#FFE72A')]
 @lru_cache(maxsize=128)
@@ -57,10 +57,8 @@ def render_at_sizes(card, path, defaults):
         raise ValueError("영어와 한국어 질문을 각각 250자 이내로 입력하세요.")
     img = Image.new("RGB",(1080,1350),"white")
     d = ImageDraw.Draw(img)
-    for box, ink in [((69,78,1011,1321),"#E0E0E0"),((49,49,992,1272),color)]:
-        x,y,right,bottom = box
-        d.rounded_rectangle(box,radius=88,fill=ink)
-        d.rectangle((x,bottom-90,right,bottom),fill=ink)
+    d.rounded_rectangle((49,49,992,1272), radius=88, fill=color)
+    d.rectangle((49,1182,992,1272), fill=color)
     def put(y, line, f, ink="white"):
         d.text((128,y),line,font=f,fill=ink,anchor="lt")
     sizes = defaults | card.get("lineSizes", {})

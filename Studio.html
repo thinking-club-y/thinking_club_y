@@ -30,7 +30,7 @@ function draw(c){
     }
 }
 function drawAtSizes(c,defaults){const [name,bg,logo]=themes[(new Date(c.date+'T12:00:00Z').getUTCDay()+6)%7];
-ctx.fillStyle='white';ctx.fillRect(0,0,1080,1350);for(const [x,y,w,h,ink] of [[69,78,942,1243,'#e0e0e0'],[49,49,943,1223,bg]]){ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(x,y,w,h,[88,88,0,0]);ctx.fill()}ctx.textBaseline='top';
+ctx.fillStyle='white';ctx.fillRect(0,0,1080,1350);ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(49,49,943,1223,[88,88,0,0]);ctx.fill();ctx.textBaseline='top';
 function style(n,b){ctx.font=(b?'bold ':'')+n+'px "Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif'}
 function put(t,y,n,b,color='white'){style(n,b);ctx.fillStyle=color;ctx.fillText(t,128,y)}
 const rows=[];
