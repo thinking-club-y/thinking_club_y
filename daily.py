@@ -117,6 +117,24 @@ def create_card(target):
     (target/"card.json").write_text(json.dumps([card],ensure_ascii=False,indent=2))
     return card
 
+def instagram_base(version, account, headers):
+    # Identify the token's API family using only account lookups.
+    for host in ("graph.facebook.com", "graph.instagram.com"):
+        base = f"https://{host}/{version}/"
+        response = requests.get(base + account, headers=headers,
+                                params={"fields": "id,username"}, timeout=30,
+                                allow_redirects=False)
+        if response.status_code in (400, 401, 403):
+            continue
+        if response.status_code in (402, 420, 429):
+            halt("Instagram 무료 한도 또는 호출 제한")
+        if response.status_code != 200:
+            raise SystemExit(f"Instagram 계정 확인 HTTP {response.status_code}")
+        data = response.json()
+        if str(data.get("id")) == account and data.get("username"):
+            return base
+    raise SystemExit("Instagram 계정 조회 실패. IG_ID와 IG_TOKEN의 계정, 권한, 만료 여부를 확인하세요.")
+
 def run(mode):
     if "_paused" in history:
         raise SystemExit("운영 일시중지. history.json 확인")
@@ -148,9 +166,9 @@ def run(mode):
     version=env["IG_VERSION"]
     if not re.fullmatch(r"v\d+\.\d+",version) or not env["IG_ID"].isdigit():
         raise ValueError("Instagram 버전 또는 ID 확인")
-    base=f"https://graph.instagram.com/{version}/"
-    user=base+env["IG_ID"]
     header={"Authorization":"Bearer "+env["IG_TOKEN"]}
+    base=instagram_base(version,env["IG_ID"],header)
+    user=base+env["IG_ID"]
     if "container" not in entry:
         card=entry["card"]
         caption="\n\n".join([card["question_en"],card["question_ko"],card["caption_en"],card["caption_ko"]," ".join(card["hashtags"])])
@@ -167,6 +185,7 @@ def run(mode):
     else:
         raise ValueError("처리 대기 시간 초과")
     if mode=="preflight":
+        print("게시 전 테스트 성공: Instagram 이미지 처리 FINISHED · 피드 게시 호출 없음")
         return
     entry["state"]="publishing"
     save("Reserve publication "+key)
