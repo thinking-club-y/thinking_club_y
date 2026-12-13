@@ -2,10 +2,10 @@
   "2026-12-13": {
     "state": "draft",
     "card": {
-      "question_en": "Does art move culture forward through comfort or confrontation?",
-      "question_ko": "예술은 위로와 도발 중 무엇을 통해 문화를 발전시킬까?",
-      "caption_en": "Share a film, song, or exhibition in the comments that deeply comforted you or challenged your worldview, and tell us why.",
-      "caption_ko": "마음을 편안하게 위로해 준 작품이나 기존 생각을 완전히 깨부순 작품이 있다면 댓글로 경험을 나눠주세요.",
+      "question_en": "When restoring an old painting, how much of its age should we leave visible?",
+      "question_ko": "오래된 그림을 복원할 때, 세월의 흔적은 어디까지 남겨야 할까?",
+      "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments.",
+      "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
       "hashtags": [
         "#ArtAndCulture",
         "#예술과문화",
@@ -13,6 +13,7 @@
         "#문화담론"
       ],
       "date": "2026-12-13"
-    }
+    },
+    "format": "carousel"
   }
 }
