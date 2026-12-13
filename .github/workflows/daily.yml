@@ -1,1 +1,50 @@
 
+name: Thinking Note
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "실행 모드"
+        type: choice
+        default: preview
+        options: [preview, preflight, publish]
+      approved:
+        description: "실제 게시 승인 (게시할 때만 YES 입력)"
+        required: false
+        default: ""
+
+concurrency:
+  group: thinking-note
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      MODE: ${{ inputs.mode }}
+      PUBLISH_APPROVED: ${{ inputs.approved }}
+      FREE_CONFIRMED: ${{ vars.FREE_CONFIRMED }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
+      IG_VERSION: v26.0
+      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+      CLOUD_NAME: ${{ secrets.CLOUD_NAME }}
+      CLOUD_KEY: ${{ secrets.CLOUD_KEY }}
+      CLOUD_SECRET: ${{ secrets.CLOUD_SECRET }}
+      IG_ID: ${{ secrets.IG_ID }}
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pillow
+      - run: |
+          git config user.name "thinking-note-bot"
+          git config user.email "bot@users.noreply.github.com"
+      - run: python daily.py "$MODE"
