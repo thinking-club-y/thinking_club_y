@@ -42,7 +42,7 @@ jobs:
           FREE_CONFIRMED: ${{ vars.FREE_CONFIRMED }}
           PUBLISH_APPROVED: ${{ ((inputs.mode == 'publish' && inputs.approval == 'PUBLISH') || (github.event_name == 'schedule' && vars.AUTO_ENABLED == 'YES')) && 'YES' || 'NO' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          IG_VERSION: ${{ vars.IG_VERSION }}
+          IG_VERSION: ${{ vars.IG_VERSION || secrets.IG_VERSION || 'v27.0' }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           CLOUD_NAME: ${{ secrets.CLOUD_NAME }}
           CLOUD_KEY: ${{ secrets.CLOUD_KEY }}
