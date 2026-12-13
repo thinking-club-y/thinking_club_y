@@ -33,6 +33,9 @@ def layout(text, size, height, bold, spacing):
             return f, lines, step
     raise ValueError("질문을 줄여 주세요.")
 
+class QuestionTooLong(ValueError):
+    pass
+
 def render(card, path):
     day = date.fromisoformat(card["date"])
     category, color, logo = THEMES[day.weekday()]
@@ -64,6 +67,8 @@ def render(card, path):
     for i, text in enumerate(category.splitlines()):
         field_y += line(f"field{i}", text, field_y, 58) + 20
     y = max(515, field_y + 20)
+    question_top = y
+    question_rows = []
     spacing = min(1.5, max(1.05, float(card.get("spacing", 1.18))))
     for key, value, size, height, bold in [
         ("en", en, min(96, max(48, int(card.get("size", 96)))), 310, True),
@@ -93,11 +98,15 @@ def render(card, path):
                 sizes[row] = card.get("lineSizes", {}).get(row, fixed["bases"][i] if "bases" in fixed else base)
             elif key == "en" and "size" in card:
                 sizes[row] = card.get("lineSizes", {}).get(row, size)
-            actual = line(row, text, y, defaults[key + ("3" if key == "en" else "1")], bold)
+            actual = sizes.get(row, defaults[key + ("3" if key == "en" else "1")])
+            question_rows.append((row, text, y, actual, bold))
             y += round(actual * spacing)
         y += 18
-    if y > 1077:
-        raise ValueError("질문과 로고가 겹칩니다.")
+    shift = max(0, y - 1077)
+    if question_top - shift < field_y + 20:
+        raise QuestionTooLong("질문이 너무 깁니다. 질문을 짧게 작성해 주세요.")
+    for row, text, top, actual, bold in question_rows:
+        line(row, text, top - shift, actual, bold)
     last_y = 1077 + line("logo1", "THINKING", 1077, 60, True, logo) + 9
     if last_y + line("logo2", "NOTE.", last_y, 60, True, logo) > 1260:
         raise ValueError("로고가 너무 큽니다.")

@@ -39,6 +39,7 @@ name.split('\n').forEach((text,i)=>{
     categoryY+=line('field'+i,'분야 '+(i+1),text,categoryY,58,false)+20;
 });
 let y=Math.max(515,categoryY+20);
+const questionTop=y,questionRows=[];
 for(const [id,label,t,start,height,bold] of [
     ['en','영어 질문',c.question_en,c.size||96,310,true],
     ['ko','한국어 질문',c.question_ko,41,145,false]]){
@@ -57,12 +58,15 @@ for(const [id,label,t,start,height,bold] of [
     }
     if(!group || group.lines.join(' ')!==t.trim().replace(/\s+/g,' '))throw Error(label+' 줄 구성을 확인하세요.');
     for(const [i,text] of group.lines.entries()){
-        const n=line(id+i,label+' '+(i+1),text,y,group.bases?.[i]??group.base??defaults[id+i]??defaults[id+(id==="en"?3:1)],bold);
+        const n=c.lineSizes?.[id+i]??group.bases?.[i]??group.base??defaults[id+i]??defaults[id+(id==='en'?3:1)];
+        questionRows.push([id+i,label+' '+(i+1),text,y,n,bold]);
         y+=Math.round(n*(c.spacing||1.18));
     }
     y+=18;
 }
-if(y>1077)throw Error('질문과 로고가 겹칩니다. 글자 크기를 줄여 주세요.');
+const shift=Math.max(0,y-1077);
+if(questionTop-shift<categoryY+20)throw Error('질문이 너무 깁니다. 질문을 짧게 작성해 주세요.');
+for(const [id,label,text,top,n,bold] of questionRows)line(id,label,text,top-shift,n,bold);
 const first=line('logo1','로고 1','THINKING',1077,60,true,logo);
 const lastY=1077+first+9;
 if(lastY+(sizes.logo2??60)>1260)throw Error('로고가 너무 큽니다.');
