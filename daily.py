@@ -59,16 +59,23 @@ def api(label, method, url, **kwargs):
 
 def normalized(value):
     return re.sub(r"[^\w]","",unicodedata.normalize("NFKC",value).casefold())
-def generate(compact=False):
+def generate(previous_draft=None):
     previous=[r["card"] for r in history.values() if isinstance(r,dict) and "card" in r]
     keys=["question_en","question_ko","caption_en","caption_ko"]
-    prompt=("Write one short open-ended humanities discussion question for "+THEMES[today.weekday()][0]+
+    prompt=("Write one self-contained open-ended humanities discussion question for "+THEMES[today.weekday()][0]+
             ". Frame a tension between defensible interpretations, or ask under what conditions two things are linked. Invite reasoning in everyday language. Style references only, never repeat: 예술 작품의 가치는 창작자의 의도에서 비롯되는가, 감상자의 해석에서 비롯되는가? 경제성장과 개인의 행복은 비례하는가? Avoid yes/no trivia and forced binaries. Natural equivalent Korean and English. Each caption invites a specific example in comments. "
             "Return only JSON with string fields "+", ".join(keys)+" and hashtags (3 to 5 Korean/English #tags). "
             "Avoid repeating these topics: "+json.dumps([c["question_en"] for c in previous[-90:]],ensure_ascii=False))
-    prompt += " Keep the English question within 75 characters and the Korean within 40 characters."
-    if compact:
-        prompt += " Space is limited. Use at most 9 short English words and 25 Korean characters."
+    prompt += (" Put logical clarity first. Give the reader enough context to see why the question arises. "
+               "Use a concrete situation or a clear condition where helpful. Do not assume that two "
+               "possibilities exclude each other, or that one thing causes another without support. "
+               "Before answering, check that both translations ask the same question with the same "
+               "premise and that a reader can reasonably defend different answers. Each language "
+               "has space for up to 250 characters, including spaces; use only what the thought needs.")
+    if previous_draft:
+        prompt += (" Edit this draft to fit a smaller space. Keep the same premise and question, "
+                   "remove only redundant wording, and keep captions aligned: "
+                   + json.dumps(previous_draft, ensure_ascii=False))
     model=env["GEMINI_MODEL"]
     if not re.fullmatch(r"gemini-[a-z0-9.-]+",model):
         raise ValueError("모델 이름 확인")
@@ -121,7 +128,7 @@ def run(mode):
             render(card,folder/"card.jpg")
         except QuestionTooLong:
             print("질문 공간을 초과해 짧은 질문으로 한 번 다시 생성합니다.", flush=True)
-            card=generate(compact=True)
+            card=generate(previous_draft=card)
             render(card,folder/"card.jpg")
         (folder/"card.json").write_text(json.dumps([card],ensure_ascii=False,indent=2))
         entry=history[key]={"state":"draft","card":card}

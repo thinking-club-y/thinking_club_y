@@ -1,11 +1,13 @@
 import json
 import re
 import sys
+from functools import lru_cache
 from datetime import date
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 THEMES = [('Economics', '#082C52', '#FFE500'), ('Psychology', '#F395B2', '#00534F'), ('History', '#795C45', '#CEFF30'), ('Science\nTechnology', '#009CB8', '#F6FF00'), ('Philosophy', '#59418C', '#FFB800'), ('Politics\nGlobal Affairs', '#00544D', '#DFEF29'), ('Arts\nCulture', '#E64C20', '#FFE72A')]
+@lru_cache(maxsize=128)
 def font(size, bold=False):
     name = "Bold" if bold else "Regular"
     linux = Path(f"/usr/share/fonts/opentype/noto/NotoSansCJK-{name}.ttc")
@@ -37,6 +39,17 @@ class QuestionTooLong(ValueError):
     pass
 
 def render(card, path):
+    defaults = json.loads(Path(__file__).with_name("typography.json").read_text())
+    for percent in range(100, 59, -5):
+        fitted = {key: max(12, round(size * percent / 100)) if key.startswith(("en", "ko")) else size
+                  for key, size in defaults.items()}
+        try:
+            return render_at_sizes(card, path, fitted)
+        except QuestionTooLong:
+            if percent == 60:
+                raise
+
+def render_at_sizes(card, path, defaults):
     day = date.fromisoformat(card["date"])
     category, color, logo = THEMES[day.weekday()]
     en, ko = (card[k].strip() for k in ("question_en","question_ko"))
@@ -50,7 +63,6 @@ def render(card, path):
         d.rectangle((x,bottom-90,right,bottom),fill=ink)
     def put(y, line, f, ink="white"):
         d.text((128,y),line,font=f,fill=ink,anchor="lt")
-    defaults = json.loads(Path(__file__).with_name("typography.json").read_text())
     sizes = defaults | card.get("lineSizes", {})
     def line(key, text, y, base, bold=False, ink="white"):
         size = sizes.get(key, base)

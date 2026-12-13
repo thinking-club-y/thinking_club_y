@@ -18,7 +18,18 @@ function valid(a){if(!Array.isArray(a)||!a.length||a.some(c=>!c||!/^\d{4}-\d{2}-
 try{const a=JSON.parse(localStorage.thinkingNote);valid(a);cards=a}catch{}
 function menu(){ $('list').replaceChildren(...cards.map((c,i)=>new Option(c.date,i)));$('list').value=index}
 function show(){const c=cards[index];for(const k of keys)$(k).value=k==='hashtags'?c[k].join(' '):c[k];$('date').value=c.date;$('size').value=c.size||defaults.en0;$('spacing').value=c.spacing||1.18;menu();refreshLines(c)}
-function draw(c){const [name,bg,logo]=themes[(new Date(c.date+'T12:00:00Z').getUTCDay()+6)%7];
+class QuestionTooLong extends Error {}
+function draw(c){
+    for(let percent=100;percent>=60;percent-=5){
+        const fitted={...defaults};
+        for(const key of Object.keys(fitted)){
+            if(/^(en|ko)\d+$/.test(key))fitted[key]=Math.max(12,Math.round(fitted[key]*percent/100));
+        }
+        try{return drawAtSizes(c,fitted)}
+        catch(error){if(!(error instanceof QuestionTooLong)||percent===60)throw error}
+    }
+}
+function drawAtSizes(c,defaults){const [name,bg,logo]=themes[(new Date(c.date+'T12:00:00Z').getUTCDay()+6)%7];
 ctx.fillStyle='white';ctx.fillRect(0,0,1080,1350);for(const [x,y,w,h,ink] of [[69,78,942,1243,'#e0e0e0'],[49,49,943,1223,bg]]){ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(x,y,w,h,[88,88,0,0]);ctx.fill()}ctx.textBaseline='top';
 function style(n,b){ctx.font=(b?'bold ':'')+n+'px "Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif'}
 function put(t,y,n,b,color='white'){style(n,b);ctx.fillStyle=color;ctx.fillText(t,128,y)}
@@ -65,7 +76,7 @@ for(const [id,label,t,start,height,bold] of [
     y+=18;
 }
 const shift=Math.max(0,y-1077);
-if(questionTop-shift<categoryY+20)throw Error('질문이 너무 깁니다. 질문을 짧게 작성해 주세요.');
+if(questionTop-shift<categoryY+20)throw new QuestionTooLong('질문이 너무 깁니다. 질문을 짧게 작성해 주세요.');
 for(const [id,label,text,top,n,bold] of questionRows)line(id,label,text,top-shift,n,bold);
 const first=line('logo1','로고 1','THINKING',1077,60,true,logo);
 const lastY=1077+first+9;
