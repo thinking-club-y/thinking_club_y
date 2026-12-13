@@ -133,6 +133,22 @@ def create_card(target):
     finish_slides(target, card)
     return card
 
+def instagram_settings():
+    version = env.get("IG_VERSION", "").strip().lower()
+    account = env.get("IG_ID", "").strip()
+    errors = []
+    if not version:
+        errors.append("IG_VERSION 누락: GitHub Actions의 Variables에서 설정하세요.")
+    elif not re.fullmatch(r"v?[0-9]+\.[0-9]+", version):
+        errors.append("IG_VERSION 형식 오류: Variables에 Meta 버전만 입력하세요 (예: v26.0).")
+    if not account:
+        errors.append("IG_ID 누락: GitHub Actions의 Secrets에서 설정하세요.")
+    elif not re.fullmatch(r"[0-9]+", account):
+        errors.append("IG_ID 형식 오류: Secret에는 Instagram 계정의 숫자 ID만 입력하세요.")
+    if errors:
+        raise SystemExit("\n".join(errors))
+    return "v" + version.removeprefix("v"), account
+
 def instagram_base(version, account, headers):
     # Identify the token's API family using only account lookups.
     for host in ("graph.facebook.com", "graph.instagram.com"):
@@ -195,12 +211,10 @@ def run(mode):
         raise ValueError("실행 모드 오류")
     if mode in ("daily","publish") and env.get("PUBLISH_APPROVED")!="YES":
         raise SystemExit("실제 발행 승인 필요")
-    version=env["IG_VERSION"]
-    if not re.fullmatch(r"v\d+\.\d+",version) or not env["IG_ID"].isdigit():
-        raise ValueError("Instagram 버전 또는 ID 확인")
+    version, account = instagram_settings()
     header={"Authorization":"Bearer "+env["IG_TOKEN"]}
-    base=instagram_base(version,env["IG_ID"],header)
-    user=base+env["IG_ID"]
+    base=instagram_base(version,account,header)
+    user=base+account
     if "container" not in entry:
         children = []
         for filename in ("card.jpg", "invite.jpg"):
