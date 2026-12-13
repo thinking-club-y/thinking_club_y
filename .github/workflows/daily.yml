@@ -44,6 +44,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests pillow
+            - name: 한글 글꼴 설치
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
       - run: |
           git config user.name "thinking-note-bot"
           git config user.email "bot@users.noreply.github.com"
