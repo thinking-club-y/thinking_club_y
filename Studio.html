@@ -1,0 +1,123 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thinking Note Studio</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#202822;font:16px system-ui}main{max-width:1100px;margin:auto;padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:38px}h1{letter-spacing:-.05em}label{display:block;margin:12px 0 4px}input,textarea,select,button{font:inherit;padding:8px;border:1px solid #bcbeb7;border-radius:6px}textarea,select{width:100%}textarea{height:68px}button{background:white;margin:4px 2px;cursor:pointer}canvas{width:100%;height:auto}aside{align-self:start;position:sticky;top:18px}output{display:block;color:#823d21}@media(max-width:720px){main{display:flex;flex-direction:column;padding:16px}aside{order:-1;position:static;width:65%;margin:auto}}</style>
+<main><section><h1>Thinking Note Studio</h1><label>카드 목록<select id="list"></select></label><button id="add">다음 날짜 추가</button><label>발행 날짜 <input type="date" id="date"></label>
+<div id="fields"></div><label>영어 글자 크기 <input id="size" type="range" min="48" max="96"></label><label>줄 간격 <input id="spacing" type="range" min="1.05" max="1.5" step=".01"></label>
+<fieldset><legend>줄별 글자 크기</legend><div id="lineControls"></div><button id="resetLines">이 카드의 줄 크기 초기화</button><button id="saveDefaults">매일 카드 기본값 저장</button></fieldset><label>JSON 불러오기 <input type="file" id="file" accept=".json"></label>
+<button id="save">전체 JSON 저장</button><button id="png">PNG 저장</button><button id="jpg">JPEG 저장</button><button id="batch">전체 JPEG 묶음 저장</button><button id="copy">캡션 복사</button><output id="msg" role="status"></output></section><aside><canvas id="cv" width="1080" height="1350"></canvas></aside></main>
+<script>
+const $=id=>document.getElementById(id), ctx=$('cv').getContext('2d');
+const themes=[["Economics", "#082C52", "#FFE500"], ["Psychology", "#F395B2", "#00534F"], ["History", "#795C45", "#CEFF30"], ["Science\nTechnology", "#009CB8", "#F6FF00"], ["Philosophy", "#59418C", "#FFB800"], ["Politics\nGlobal Affairs", "#00544D", "#DFEF29"], ["Arts\nCulture", "#E64C20", "#FFE72A"]];
+let defaults={"title": 64, "field0": 48, "field1": 48, "en0": 65, "en1": 65, "en2": 65, "en3": 65, "ko0": 45, "ko1": 45, "logo1": 35, "logo2": 35};
+try{Object.assign(defaults,JSON.parse(localStorage.thinkingDefaults))}catch{}
+const keys=['question_en','question_ko','caption_en','caption_ko','hashtags'];
+keys.forEach((k,i)=>{const l=document.createElement('label');l.textContent=['영어 질문','한국어 질문','영어 캡션','한국어 캡션','해시태그'][i];const t=document.createElement('textarea');t.id=k;l.append(t);$('fields').append(l)});
+let cards=[{"date": "2026-12-13", "question_en": "Does a work of art draw its value from the artist’s intention or the viewer’s interpretation?", "question_ko": "예술 작품의 가치는 창작자의 의도에서 비롯되는가, 감상자의 해석에서 비롯되는가?", "caption_en": "Think of a work you saw differently after learning what the artist intended. How did that experience shape your answer? Share it in the comments.", "caption_ko": "작가의 의도를 알고 나서 다르게 보인 작품이 있나요? 그 경험이 여러분의 생각에 어떤 영향을 주었는지 댓글로 들려주세요.", "hashtags": ["#ThinkingNote", "#예술", "#Art"]}, {"date": "2026-12-14", "question_en": "Under what conditions does economic growth translate into personal happiness?", "question_ko": "경제성장이 개인의 행복으로 이어지는 조건은 무엇인가?", "caption_en": "When have economic figures and everyday experience told different stories? Share an example in the comments.", "caption_ko": "경제 지표와 일상의 경험이 엇갈린 사례를 댓글로 들려주세요.", "hashtags": ["#ThinkingNote", "#경제학", "#Economics"]}]
+,index=0;
+function valid(a){if(!Array.isArray(a)||!a.length||a.some(c=>!c||!/^\d{4}-\d{2}-\d{2}$/.test(c.date)||new Date(c.date+'T12:00:00Z').toISOString().slice(0,10)!==c.date||keys.slice(0,4).some(k=>typeof c[k]!=='string')||!Array.isArray(c.hashtags)||c.hashtags.some(t=>typeof t!=='string'))||new Set(a.map(c=>c.date)).size!==a.length)throw Error('날짜, 중복 날짜, 질문과 캡션 형식을 확인하세요.')}
+try{const a=JSON.parse(localStorage.thinkingNote);valid(a);cards=a}catch{}
+function menu(){ $('list').replaceChildren(...cards.map((c,i)=>new Option(c.date,i)));$('list').value=index}
+function show(){const c=cards[index];for(const k of keys)$(k).value=k==='hashtags'?c[k].join(' '):c[k];$('date').value=c.date;$('size').value=c.size||defaults.en0;$('spacing').value=c.spacing||1.18;menu();refreshLines(c)}
+function draw(c){const [name,bg,logo]=themes[(new Date(c.date+'T12:00:00Z').getUTCDay()+6)%7];
+ctx.fillStyle='white';ctx.fillRect(0,0,1080,1350);for(const [x,y,w,h,ink] of [[69,78,942,1243,'#e0e0e0'],[49,49,943,1223,bg]]){ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(x,y,w,h,[88,88,0,0]);ctx.fill()}ctx.textBaseline='top';
+function style(n,b){ctx.font=(b?'bold ':'')+n+'px "Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif'}
+function put(t,y,n,b,color='white'){style(n,b);ctx.fillStyle=color;ctx.fillText(t,128,y)}
+const rows=[];
+const sizes={...defaults,...c.lineSizes};
+function line(id,label,text,y,base,bold,color){
+    const size=/^(en|ko)\d+$/.test(id)?(c.lineSizes?.[id]??base):(sizes[id]??base);
+    if(!Number.isInteger(size)||size<12||size>160)throw Error('글자 크기는 12~160px로 입력하세요.');
+    style(size,bold);
+    if(ctx.measureText(text).width>825)throw Error(label+'의 글자가 카드 너비를 넘습니다.');
+    rows.push({id,label,text,size});
+    put(text,y,size,bold,color);
+    return size;
+}
+let afterTitle=172+line('title','제목','Today’s Question',172,64,true)+12;
+let categoryY=Math.max(275,afterTitle);
+name.split('\n').forEach((text,i)=>{
+    categoryY+=line('field'+i,'분야 '+(i+1),text,categoryY,58,false)+20;
+});
+let y=Math.max(515,categoryY+20);
+for(const [id,label,t,start,height,bold] of [
+    ['en','영어 질문',c.question_en,c.size||96,310,true],
+    ['ko','한국어 질문',c.question_ko,41,145,false]]){
+    let group=c.fixedLines?.[id];
+    if(!group){
+        const lines=[''],bases=[];
+        for(const w of t.trim().split(/\s+/)){
+            const i=lines.length-1;
+            const n=(id==='en'?c.size:null)??defaults[id+i]??defaults[id+(id==='en'?3:1)];
+            bases[i]=n;
+            style(c.lineSizes?.[id+i]??n,bold);
+            const next=(lines[i]+' '+w).trim();
+            if(lines[i]&&ctx.measureText(next).width>786)lines.push(w);else lines[i]=next;
+        }
+        group={lines,bases};
+    }
+    if(!group || group.lines.join(' ')!==t.trim().replace(/\s+/g,' '))throw Error(label+' 줄 구성을 확인하세요.');
+    for(const [i,text] of group.lines.entries()){
+        const n=line(id+i,label+' '+(i+1),text,y,group.bases?.[i]??group.base??defaults[id+i]??defaults[id+(id==="en"?3:1)],bold);
+        y+=Math.round(n*(c.spacing||1.18));
+    }
+    y+=18;
+}
+if(y>1077)throw Error('질문과 로고가 겹칩니다. 글자 크기를 줄여 주세요.');
+const first=line('logo1','로고 1','THINKING',1077,60,true,logo);
+const lastY=1077+first+9;
+if(lastY+(sizes.logo2??60)>1260)throw Error('로고가 너무 큽니다.');
+line('logo2','로고 2','NOTE.',lastY,60,true,logo);
+return rows;
+}
+function refreshLines(card){
+    const rows=draw(card);
+    $('lineControls').replaceChildren();
+    for(const row of rows){
+        const label=document.createElement('label'),input=document.createElement('input');
+        input.type='number';input.min=12;input.max=160;input.value=row.size;
+        label.append(row.label+' · '+row.text+' ',input,' px');
+        $('lineControls').append(label);
+        input.onchange=()=>{
+            try{
+                const next=JSON.parse(JSON.stringify(card));
+                const group=row.id.match(/^(en|ko)\d+$/);
+                if(group && !next.fixedLines?.[group[1]]){
+                    const groupRows=rows.filter(r=>r.id.startsWith(group[1]));
+                    next.fixedLines={...next.fixedLines,[group[1]]:{lines:groupRows.map(r=>r.text),bases:groupRows.map(r=>r.size)}};
+                }
+                next.lineSizes={...next.lineSizes,[row.id]:Number(input.value)};
+                draw(next);Object.assign(card,next);persist();refreshLines(card);
+                $('msg').textContent='줄 크기를 저장했습니다.';
+            }catch(e){input.value=row.size;draw(card);$('msg').textContent=e.message}
+        };
+    }
+}
+$('resetLines').onclick=()=>{delete cards[index].fixedLines;delete cards[index].lineSizes;show();persist()};
+$('saveDefaults').onclick=()=>{
+    for(const row of draw(cards[index]))defaults[row.id]=row.size;
+    localStorage.thinkingDefaults=JSON.stringify(defaults);
+    download(new Blob([JSON.stringify(defaults,null,2)]),'typography.json');
+    $('msg').textContent='기본값을 저장했습니다. 자동 발행에도 적용하려면 GitHub의 typography.json을 이 파일로 교체하세요.';
+};
+function persist(){localStorage.thinkingNote=JSON.stringify(cards)}
+for(const k of [...keys,'date','size','spacing'])$(k).oninput=()=>{try{let v=$(k).value;cards[index][k]=k==='hashtags'?v.trim().split(/\s+/):['size','spacing'].includes(k)?Number(v):v;const group={question_en:'en',question_ko:'ko',size:'en'}[k];
+if(group){delete cards[index].fixedLines?.[group];for(const id of Object.keys(cards[index].lineSizes||{}))if(id.startsWith(group))delete cards[index].lineSizes[id]}
+valid(cards);refreshLines(cards[index]);persist();menu();$('msg').textContent='저장됨'}catch(e){$('msg').textContent=e.message}};
+$('list').onchange=()=>{index=Number($('list').value);show()};
+$('add').onclick=()=>{const d=new Date(cards.map(c=>c.date).sort().at(-1)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);cards.push({...JSON.parse(JSON.stringify(cards[index])),date:d.toISOString().slice(0,10)});index=cards.length-1;show();persist()};
+$('file').onchange=async()=>{try{let a=JSON.parse(await $('file').files[0].text());valid(a);a.forEach(draw);cards=a;index=0;show();persist()}catch(e){$('msg').textContent=e.message;show()}};
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function blob(type){return new Promise(resolve=>$('cv').toBlob(resolve,type,.94))}
+$('save').onclick=()=>{valid(cards);download(new Blob([JSON.stringify(cards,null,2)]),'cards.json')};
+for(const [id,type] of [['png','image/png'],['jpg','image/jpeg']])$(id).onclick=async()=>{valid(cards);draw(cards[index]);download(await blob(type),cards[index].date+'.'+id)};
+$('copy').onclick=async()=>{let c=cards[index];await navigator.clipboard.writeText(keys.map(k=>k==='hashtags'?c[k].join(' '):c[k]).join('\n\n'));$('msg').textContent='캡션 복사됨'};
+// Store JPEGs in an uncompressed ZIP so the editor works offline.
+function header(length,values){let a=new Uint8Array(length),v=new DataView(a.buffer);for(const [offset,width,value] of values)v['setUint'+width](offset,value,true);return a}
+$('batch').onclick=async()=>{try{valid(cards);let files=[],directory=[],offset=0,centralSize=0;
+for(const c of cards){draw(c);const data=new Uint8Array(await (await blob('image/jpeg')).arrayBuffer()),name=new TextEncoder().encode(c.date+'.jpg');let crc=-1;for(const byte of data){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}crc=~crc;
+const local=header(30,[[0,32,0x04034b50],[4,16,20],[14,32,crc],[18,32,data.length],[22,32,data.length],[26,16,name.length]]);
+const central=header(46,[[0,32,0x02014b50],[4,16,20],[6,16,20],[16,32,crc],[20,32,data.length],[24,32,data.length],[28,16,name.length],[42,32,offset]]);
+files.push(local,name,data);directory.push(central,name);offset+=30+name.length+data.length;centralSize+=46+name.length}
+download(new Blob([...files,...directory,header(22,[[0,32,0x06054b50],[8,16,cards.length],[10,16,cards.length],[12,32,centralSize],[16,32,offset]])]),'thinking-note.zip')}catch(e){$('msg').textContent=e.message}finally{show()}};
+show();
+</script></html>
