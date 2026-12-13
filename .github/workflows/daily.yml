@@ -1,51 +1,51 @@
 name: Thinking Note
-
 on:
+  schedule:
+    - cron: '0 8 * * *'
+      timezone: Europe/Oslo
   workflow_dispatch:
     inputs:
       mode:
-        description: "실행 모드"
         type: choice
-        default: preview
+        description: 실행 단계
         options: [preview, preflight, publish]
-      approved:
-        description: "실제 게시 승인 (게시할 때만 YES 입력)"
+        default: preview
+      approval:
+        type: string
+        description: 실제 게시 시 PUBLISH 입력
         required: false
-        default: ""
-
-concurrency:
-  group: thinking-note
-  cancel-in-progress: false
-
 permissions:
   contents: write
-
+concurrency:
+  group: thinking-note-publication
+  cancel-in-progress: false
 jobs:
   card:
+    if: github.ref_name == github.event.repository.default_branch && github.event.repository.private == false && (github.event_name == 'workflow_dispatch' || vars.AUTO_ENABLED == 'YES')
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    env:
-      MODE: ${{ inputs.mode }}
-      PUBLISH_APPROVED: ${{ inputs.approved }}
-      FREE_CONFIRMED: ${{ vars.FREE_CONFIRMED }}
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
-      IG_VERSION: v26.0
-      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
-      CLOUD_NAME: ${{ secrets.CLOUD_NAME }}
-      CLOUD_KEY: ${{ secrets.CLOUD_KEY }}
-      CLOUD_SECRET: ${{ secrets.CLOUD_SECRET }}
-      IG_ID: ${{ secrets.IG_ID }}
-      IG_TOKEN: ${{ secrets.IG_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install requests pillow
-      - name: Install Korean font
-        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+          ref: ${{ github.event.repository.default_branch }}
       - run: |
-          git config user.name "thinking-note-bot"
-          git config user.email "bot@users.noreply.github.com"
-      - run: python daily.py "$MODE"
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          python3 -m venv /tmp/tn
+          /tmp/tn/bin/pip install -r requirements.txt
+          git config user.name thinking-note
+          git config user.email thinking-note@users.noreply.github.com
+      - run: /tmp/tn/bin/python daily.py "$MODE"
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          MODE: ${{ inputs.mode || 'daily' }}
+          FREE_CONFIRMED: ${{ vars.FREE_CONFIRMED }}
+          PUBLISH_APPROVED: ${{ ((inputs.mode == 'publish' && inputs.approval == 'PUBLISH') || (github.event_name == 'schedule' && vars.AUTO_ENABLED == 'YES')) && 'YES' || 'NO' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          IG_VERSION: ${{ vars.IG_VERSION }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          CLOUD_NAME: ${{ secrets.CLOUD_NAME }}
+          CLOUD_KEY: ${{ secrets.CLOUD_KEY }}
+          CLOUD_SECRET: ${{ secrets.CLOUD_SECRET }}
+          IG_ID: ${{ secrets.IG_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
