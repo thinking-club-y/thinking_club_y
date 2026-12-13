@@ -30,12 +30,31 @@ def halt(message):
     raise SystemExit(message)
 
 def api(label, method, url, **kwargs):
-    r = requests.request(method,url,timeout=40,allow_redirects=False,**kwargs)
-    if r.status_code in (402,420,429):
-        halt(label+" 무료 한도 또는 호출 제한")
-    if not 200<=r.status_code<300:
-        raise RuntimeError(f"{label} HTTP {r.status_code}")
-    return r.json()
+    attempts = 3 if label == "Gemini" else 1
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.request(method, url, timeout=40, allow_redirects=False, **kwargs)
+        except requests.RequestException as exc:
+            # Some exception messages contain headers. Log only the exception type.
+            reason = type(exc).__name__
+            transient = isinstance(exc, (requests.ConnectionError, requests.Timeout))
+            if not transient or attempt == attempts:
+                raise SystemExit(f"{label} 요청 실패 ({reason}, {attempt}회 시도)") from None
+        else:
+            status = response.status_code
+            if status in (402, 420, 429):
+                halt(label + " 무료 한도 또는 호출 제한")
+            if 200 <= status < 300:
+                try:
+                    return response.json()
+                except ValueError:
+                    raise SystemExit(f"{label} 응답을 JSON으로 읽을 수 없습니다.") from None
+            reason = f"HTTP {status}"
+            if status not in (502, 503, 504) or attempt == attempts:
+                raise SystemExit(f"{label} {reason} ({attempt}회 시도)")
+        delay = 5 * attempt
+        print(f"{label} {reason}. {delay}초 후 재시도합니다.", flush=True)
+        time.sleep(delay)
 
 def normalized(value):
     return re.sub(r"[^\w]","",unicodedata.normalize("NFKC",value).casefold())
