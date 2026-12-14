@@ -19,7 +19,7 @@
     "media_id": "18124700060096799"
   },
   "2026-12-14": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "Should the reward for labor be proportional to the effort invested, or to its scarcity in the market?",
       "question_ko": "노동에 대한 대가는 쏟은 노력에 비례해야 하는가, 시장에서의 희소성에 비례해야 하는가?",
@@ -35,6 +35,7 @@
       "date": "2026-12-14"
     },
     "format": "carousel",
-    "container": "17971501146228040"
+    "container": "17971501146228040",
+    "media_id": "18588593119076501"
   }
 }
