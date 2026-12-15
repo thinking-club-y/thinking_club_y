@@ -157,6 +157,13 @@ def instagram_base(version, account, headers):
                                 params={"fields": "id,username"}, timeout=30,
                                 allow_redirects=False)
         if response.status_code in (400, 401, 403):
+            try:
+                error = response.json().get("error", {})
+            except ValueError:
+                error = {}
+            code = error.get("code")
+            subcode = error.get("error_subcode")
+            print(f"IG lookup {host}: HTTP {response.status_code}, Meta code={code}, subcode={subcode}", flush=True)
             continue
         if response.status_code in (402, 420, 429):
             halt("Instagram 무료 한도 또는 호출 제한")
