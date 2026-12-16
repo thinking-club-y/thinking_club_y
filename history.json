@@ -57,7 +57,7 @@
     "format": "carousel"
   },
   "2026-12-16": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "date": "2026-12-16",
       "question_en": "Whose lives are we most likely to overlook when we write history from the records that survive?",
@@ -72,6 +72,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17971756524228040"
+    "container": "17971756524228040",
+    "media_id": "18455227003135356"
   }
 }
