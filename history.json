@@ -57,7 +57,7 @@
     "format": "carousel"
   },
   "2026-12-16": {
-    "state": "publishing",
+    "state": "published",
     "format": "carousel",
     "card": {
       "date": "2026-12-16",
@@ -73,6 +73,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "replaces_media_id": "18455227003135356",
-    "container": "17971757595228040"
+    "container": "17971757595228040",
+    "media_id": "17980864319979596"
   }
 }
