@@ -116,7 +116,8 @@ def cloud_url(filename):
     if (usage.get("plan","").lower()!="free" or not isinstance(credits.get("usage"),(float,int))
         or not isinstance(credits.get("limit"),(float,int)) or not 0<=credits["usage"]<0.9*credits["limit"]):
         halt("Cloudinary 무료 플랜 또는 90% 여유 기준 확인")
-    data={"public_id":"thinking-note/"+key+"-"+Path(filename).stem,"timestamp":str(int(time.time())),"overwrite":"false"}
+    digest = hashlib.sha256((folder/filename).read_bytes()).hexdigest()[:16]
+    data={"public_id":f"thinking-note/{key}-{Path(filename).stem}-{digest}","timestamp":str(int(time.time())),"overwrite":"false"}
     signed="&".join(f"{k}={data[k]}" for k in sorted(data))
     data.update(signature=hashlib.sha1((signed+env["CLOUD_SECRET"]).encode()).hexdigest(),api_key=env["CLOUD_KEY"])
     with (folder/filename).open("rb") as image:
