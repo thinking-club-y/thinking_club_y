@@ -77,7 +77,7 @@
     "media_id": "17980864319979596"
   },
   "2026-12-17": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "If machines can make safer and more accurate decisions than humans, should the right to choose still belong to us?",
       "question_ko": "기계가 인간보다 더 안전하고 정확하게 판단할 수 있다면, 선택할 권리를 인간에게 계속 남겨두어야 하는가?",
@@ -93,6 +93,7 @@
       "date": "2026-12-17"
     },
     "format": "carousel",
-    "container": "17971864509228040"
+    "container": "17971864509228040",
+    "media_id": "18110322113336867"
   }
 }
