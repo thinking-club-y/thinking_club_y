@@ -30,8 +30,8 @@ def halt(message):
     raise SystemExit(message)
 
 def api(label, method, url, **kwargs):
-    attempts = 2 if label == "Gemini" else 1
-    timeout = (10, 120) if label == "Gemini" else 40
+    attempts = 3 if label == "Gemini" else 1
+    timeout = (10, 75) if label == "Gemini" else 40
     for attempt in range(1, attempts + 1):
         try:
             response = requests.request(method, url, timeout=timeout, allow_redirects=False, **kwargs)
@@ -53,7 +53,7 @@ def api(label, method, url, **kwargs):
             reason = f"HTTP {status}"
             if status not in (502, 503, 504) or attempt == attempts:
                 raise SystemExit(f"{label} {reason} ({attempt}회 시도)")
-        delay = 5 * attempt
+        delay = 15 * attempt
         print(f"{label} {reason}. {delay}초 후 재시도합니다.", flush=True)
         time.sleep(delay)
 
@@ -61,12 +61,12 @@ def normalized(value):
     return re.sub(r"[^\w]","",unicodedata.normalize("NFKC",value).casefold())
 def generate(previous_draft=None):
     previous=[r["card"] for r in history.values() if isinstance(r,dict) and "card" in r]
-    keys=["question_en","question_ko","caption_en","caption_ko"]
+    keys=["question_en","question_ko"]
     guide = Path(__file__).with_name("QUESTION_GUIDE.md").read_text(encoding="utf-8")
     prompt = (guide + "\n오늘의 분야: " + THEMES[today.weekday()][0].replace("\n", " / ")
               + "\n오늘 분야의 기준을 따라 새 질문을 작성한다. "
               + "JSON 객체만 출력한다. 문자열 필드: " + ", ".join(keys)
-              + ". hashtags는 한영 해시태그 3~5개의 배열이다. "
+              + ". 캡션은 생성하지 않는다. hashtags는 한영 해시태그 3~5개의 배열이다. "
               + "이미 사용한 다음 질문과 논점이 겹치지 않게 한다: "
               + json.dumps([c["question_en"] for c in previous[-90:]], ensure_ascii=False))
     if previous_draft:
@@ -82,8 +82,8 @@ def generate(previous_draft=None):
     card=json.loads(result["candidates"][0]["content"]["parts"][-1]["text"])
     for k in keys:
         if not isinstance(card[k],str) or not card[k].strip() or len(card[k])>500:
-            raise ValueError("질문 또는 캡션 형식 오류")
-    if not all(re.search(pattern,card[k]) for k,pattern in zip(keys,["[A-Za-z]","[가-힣]","[A-Za-z]","[가-힣]"])):
+            raise ValueError("질문 형식 오류")
+    if not all(re.search(pattern,card[k]) for k,pattern in zip(keys,["[A-Za-z]","[가-힣]"])):
         raise ValueError("번역 확인 필요")
     if not isinstance(card["hashtags"],list) or not 3<=len(card["hashtags"])<=5 or not all(re.fullmatch(r"#\w+",s) for s in card["hashtags"]):
         raise ValueError("해시태그 형식 오류")
