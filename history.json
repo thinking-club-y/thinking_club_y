@@ -97,7 +97,7 @@
     "media_id": "18110322113336867"
   },
   "2026-12-18": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "Can true forgiveness exist if the person who caused harm feels no remorse?",
       "question_ko": "상대방이 자신의 잘못을 뉘우치지 않아도 온전한 용서가 가능한가?",
@@ -113,6 +113,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17972036280228040"
+    "container": "17972036280228040",
+    "media_id": "17908772409455978"
   }
 }
