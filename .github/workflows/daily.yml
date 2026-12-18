@@ -5,7 +5,9 @@ on:
       timezone: Europe/Oslo
     - cron: '30 8 * * *'
       timezone: Europe/Oslo
-    - cron: '15 9,11,14,18,21 * * *'
+    - cron: '15 9,11,14,18 * * *'
+      timezone: Europe/Oslo
+    - cron: '15 21 * * *'
       timezone: Europe/Oslo
   workflow_dispatch:
     inputs:
@@ -79,3 +81,48 @@ jobs:
           path: sample-preview/
           retention-days: 1
           if-no-files-found: error
+  final-notice:
+    needs: card
+    if: always() && github.event_name == 'schedule' && github.event.schedule == '15 21 * * *' && vars.AUTO_ENABLED == 'YES' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check the latest publication record and notify the owner once
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const now = new Date();
+            const parts = new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'Europe/Oslo', hourCycle: 'h23',
+              year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit'
+            }).formatToParts(now);
+            const local = Object.fromEntries(parts.map(p => [p.type, p.value]));
+            // A delayed evening job can finish after midnight.
+            const date = new Date(Date.UTC(+local.year, +local.month - 1, +local.day));
+            if (+local.hour < 8) date.setUTCDate(date.getUTCDate() - 1);
+            const day = date.toISOString().slice(0, 10);
+            let state;
+            try {
+              const {data} = await github.rest.repos.getContent({
+                owner, repo, path: 'history.json', ref: context.payload.repository.default_branch
+              });
+              const history = JSON.parse(Buffer.from(data.content, 'base64').toString());
+              state = history[day]?.state;
+              if (state === 'published') return;
+            } catch {
+              core.warning('게시 이력을 확인할 수 없습니다.');
+            }
+            const title = 'Thinking Note · ' + day + ' 게시 확인 필요';
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'all', creator: 'github-actions[bot]', per_page: 100
+            });
+            if (issues.some(issue => issue.title === title)) return;
+            const link = context.serverUrl + '/' + owner + '/' + repo + '/actions/runs/' + context.runId;
+            await github.rest.issues.create({
+              owner, repo, title, assignees: [owner],
+              body: '@' + owner + ' 마지막 예약 실행 후에도 Instagram 게시 완료를 확인할 수 없어요. 재시도 전에 피드를 먼저 확인하세요.\n\n[실행 기록 열기](' + link + ')'
+            });
