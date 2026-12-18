@@ -175,9 +175,13 @@ def instagram_base(version, account, headers):
             return base
     raise SystemExit("Instagram 계정 조회 실패. IG_ID와 IG_TOKEN의 계정, 권한, 만료 여부를 확인하세요.")
 
+def container_status(base, container, header):
+    return api("IG status", "GET", base + container, headers=header,
+               params={"fields": "status_code"})["status_code"]
+
 def wait_ready(base, container, header):
     for attempt in range(6):
-        status=api("IG status","GET",base+container,headers=header,params={"fields":"status_code"})["status_code"]
+        status = container_status(base, container, header)
         if status=="FINISHED":
             break
         if status!="IN_PROGRESS":
@@ -187,6 +191,8 @@ def wait_ready(base, container, header):
         raise ValueError("처리 대기 시간 초과")
 
 def run(mode):
+    if mode == "daily" and datetime.now(ZoneInfo("Europe/Oslo")).hour < 8:
+        return
     if "_paused" in history:
         raise SystemExit("운영 일시중지. history.json 확인")
     if env.get("FREE_CONFIRMED")!="YES":
@@ -200,7 +206,22 @@ def run(mode):
     entry=history.get(key)
     if entry and entry["state"] in ("published","publishing"):
         if entry["state"]=="publishing":
-            raise SystemExit("게시 결과 불명. Instagram 피드와 컨테이너 확인")
+            if mode != "daily" or env.get("PUBLISH_APPROVED") != "YES":
+                raise SystemExit("게시 결과 불명. Instagram 피드와 컨테이너 확인")
+            version, account = instagram_settings()
+            header = {"Authorization": "Bearer " + env["IG_TOKEN"]}
+            base = instagram_base(version, account, header)
+            status = container_status(base, entry["container"], header)
+            if status == "PUBLISHED":
+                entry["state"] = "published"
+                save("Confirm previous Instagram publication " + key)
+            elif status in ("ERROR", "EXPIRED"):
+                entry.pop("container")
+                entry["state"] = "draft"
+                save("Prepare failed carousel for retry " + key)
+                return run(mode)
+            else:
+                raise SystemExit("게시 결과 확인 대기 중. 중복 방지를 위해 재게시 보류")
         return
     if mode=="publish" and not entry:
         raise SystemExit("오늘의 preview를 먼저 실행하세요.")
@@ -223,6 +244,10 @@ def run(mode):
     header={"Authorization":"Bearer "+env["IG_TOKEN"]}
     base=instagram_base(version,account,header)
     user=base+account
+    if "container" in entry and mode == "daily":
+        status = container_status(base, entry["container"], header)
+        if status in ("ERROR", "EXPIRED"):
+            entry.pop("container")
     if "container" not in entry:
         children = []
         for filename in ("card.jpg", "invite.jpg"):
