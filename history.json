@@ -115,5 +115,23 @@
     "format": "carousel",
     "container": "17972036280228040",
     "media_id": "17908772409455978"
+  },
+  "2026-12-19": {
+    "state": "draft",
+    "card": {
+      "question_en": "Does the power to maintain international peace come from shared rules, or from overwhelming military power?",
+      "question_ko": "국제 평화를 지키는 힘은 서로 합의한 규범에서 나오는가, 압도적인 군사력에서 나오는가?",
+      "hashtags": [
+        "#정치외교",
+        "#국제사회",
+        "#세계평화",
+        "#Politics",
+        "#GlobalAffairs"
+      ],
+      "date": "2026-12-19",
+      "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+      "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+    },
+    "format": "carousel"
   }
 }
