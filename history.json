@@ -137,7 +137,7 @@
     "media_id": "18103995803393713"
   },
   "2026-12-20": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "If an artist's immoral life comes to light, does their brilliant artwork also lose its value?",
       "question_ko": "창작자의 비도덕적인 삶이 드러난다면, 그의 뛰어난 예술 작품 또한 가치를 잃는가?",
@@ -152,6 +152,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17972281068228040"
+    "container": "17972281068228040",
+    "media_id": "18112299581325260"
   }
 }
