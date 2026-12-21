@@ -1,0 +1,49 @@
+[
+  {
+    "date": "2026-12-21",
+    "question_ko": "세금으로 지은 지하철역 덕분에 주변 땅값이 올랐다면, 그 이익은 누구에게 돌아가야 할까?",
+    "question_en": "If a new subway station built with tax money raises nearby land values, who should benefit?",
+    "hashtags": [
+      "#경제학",
+      "#지하철",
+      "#땅값",
+      "#Economics",
+      "#ThinkingNote"
+    ],
+    "fixedLines": {
+      "en": {
+        "base": 61,
+        "lines": [
+          "If a new subway station",
+          "built with tax money",
+          "raises nearby land values,",
+          "who should benefit?"
+        ]
+      },
+      "ko": {
+        "base": 45,
+        "lines": [
+          "세금으로 지은 지하철역 덕분에",
+          "주변 땅값이 올랐다면, 그 이익은",
+          "누구에게 돌아가야 할까?"
+        ]
+      }
+    },
+    "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+    "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+  },
+  {
+    "date": "2026-12-21",
+    "question_ko": "이 질문을 읽고 어떤 생각이 떠올랐나요? 댓글로 들려주세요.",
+    "question_en": "What came to mind as you read this question? Share your thoughts in the comments.",
+    "hashtags": [
+      "#경제학",
+      "#지하철",
+      "#땅값",
+      "#Economics",
+      "#ThinkingNote"
+    ],
+    "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+    "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+  }
+]
