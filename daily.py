@@ -11,7 +11,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
-from cards import THEMES, QuestionTooLong, render
+from cards import THEMES, render
 
 env = os.environ
 ledger = Path("history.json")
@@ -30,36 +30,51 @@ def halt(message):
     raise SystemExit(message)
 
 def api(label, method, url, **kwargs):
-    attempts = 3 if label == "Gemini" else 1
-    timeout = (10, 75) if label == "Gemini" else 40
-    for attempt in range(1, attempts + 1):
-        try:
-            response = requests.request(method, url, timeout=timeout, allow_redirects=False, **kwargs)
-        except requests.RequestException as exc:
-            # Some exception messages contain headers. Log only the exception type.
-            reason = type(exc).__name__
-            transient = isinstance(exc, (requests.ConnectionError, requests.Timeout))
-            if not transient or attempt == attempts:
-                raise SystemExit(f"{label} 요청 실패 ({reason}, {attempt}회 시도)") from None
-        else:
-            status = response.status_code
-            if status in (402, 420, 429):
-                halt(label + " 무료 한도 또는 호출 제한")
-            if 200 <= status < 300:
-                try:
-                    return response.json()
-                except ValueError:
-                    raise SystemExit(f"{label} 응답을 JSON으로 읽을 수 없습니다.") from None
-            reason = f"HTTP {status}"
-            if status not in (502, 503, 504) or attempt == attempts:
-                raise SystemExit(f"{label} {reason} ({attempt}회 시도)")
-        delay = 15 * attempt
-        print(f"{label} {reason}. {delay}초 후 재시도합니다.", flush=True)
-        time.sleep(delay)
+    # Only for publication services. Their failures must never trigger a new card.
+    try:
+        response = requests.request(method, url, timeout=40, allow_redirects=False, **kwargs)
+    except requests.RequestException as exc:
+        raise SystemExit(f"{label} 요청 실패 ({type(exc).__name__})") from None
+    status = response.status_code
+    if status in (402, 420, 429):
+        halt(label + " 무료 한도 또는 호출 제한")
+    if not 200 <= status < 300:
+        raise SystemExit(f"{label} HTTP {status}")
+    try:
+        return response.json()
+    except ValueError:
+        raise SystemExit(f"{label} 응답을 JSON으로 읽을 수 없습니다.") from None
+
+FALLBACK_MODEL = "gemini-3.5-flash-lite"
+# Local preview only on this date. An explicit approved publish remains possible.
+REVIEW_DATES = {"2026-12-21"}
+
+class SkipGeneration(Exception):
+    """Do not make additional Gemini calls on this run."""
+
+def ask_gemini(model, prompt):
+    if not env.get("GEMINI_KEY"):
+        raise SkipGeneration("Gemini 키 없음")
+    try:
+        response = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            headers={"x-goog-api-key":env["GEMINI_KEY"]},
+            json={"contents":[{"parts":[{"text":prompt}]}],
+                  "generationConfig":{"responseMimeType":"application/json"}},
+            timeout=(8, 45), allow_redirects=False)
+    except requests.RequestException as exc:
+        raise ValueError(type(exc).__name__) from None
+    status = response.status_code
+    if status in (401, 402, 403, 420, 429):
+        raise SkipGeneration(f"Gemini HTTP {status}")
+    if not 200 <= status < 300:
+        raise ValueError(f"HTTP {status}")
+    return response.json()
 
 def normalized(value):
     return re.sub(r"[^\w]","",unicodedata.normalize("NFKC",value).casefold())
-def generate(previous_draft=None):
+
+def generate(model):
     previous=[r["card"] for r in history.values() if isinstance(r,dict) and "card" in r]
     keys=["question_en","question_ko"]
     guide = Path(__file__).with_name("QUESTION_GUIDE.md").read_text(encoding="utf-8")
@@ -69,29 +84,67 @@ def generate(previous_draft=None):
               + ". 캡션은 생성하지 않는다. hashtags는 한영 해시태그 3~5개의 배열이다. "
               + "이미 사용한 다음 질문과 논점이 겹치지 않게 한다: "
               + json.dumps([c["question_en"] for c in previous[-90:]], ensure_ascii=False))
-    if previous_draft:
-        prompt += (" Edit this draft to fit a smaller space. Keep the same premise and question, "
-                   "remove only redundant wording, and keep captions aligned: "
-                   + json.dumps(previous_draft, ensure_ascii=False))
-    model=env["GEMINI_MODEL"]
-    if not re.fullmatch(r"gemini-[a-z0-9.-]+",model):
-        raise ValueError("모델 이름 확인")
-    result=api("Gemini","POST",f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-               headers={"x-goog-api-key":env["GEMINI_KEY"]},json={"contents":[{"parts":[{"text":prompt}]}],
-               "generationConfig":{"responseMimeType":"application/json"}})
-    card=json.loads(result["candidates"][0]["content"]["parts"][-1]["text"])
-    for k in keys:
-        if not isinstance(card[k],str) or not card[k].strip() or len(card[k])>500:
-            raise ValueError("질문 형식 오류")
-    if not all(re.search(pattern,card[k]) for k,pattern in zip(keys,["[A-Za-z]","[가-힣]"])):
-        raise ValueError("번역 확인 필요")
-    if not isinstance(card["hashtags"],list) or not 3<=len(card["hashtags"])<=5 or not all(re.fullmatch(r"#\w+",s) for s in card["hashtags"]):
+    result = ask_gemini(model, prompt)
+    data = json.loads(result["candidates"][0]["content"]["parts"][-1]["text"])
+    return checked_card(data)
+
+def checked_card(card, day=None, *, check_history=True):
+    if not isinstance(card,dict):
+        raise ValueError("질문 형식 오류")
+    keys = ("question_en", "question_ko")
+    for k,pattern in zip(keys, (r"[A-Za-z]",r"[가-힣]")):
+        value = card.get(k)
+        if not isinstance(value,str) or not re.search(pattern,value) or len(value)>250:
+            raise ValueError("질문 또는 번역 확인 필요")
+    tags = card.get("hashtags")
+    if not isinstance(tags,list) or not 3<=len(tags)<=5 or not all(
+            isinstance(tag,str) and re.fullmatch(r"#\w+",tag) for tag in tags):
         raise ValueError("해시태그 형식 오류")
-    for old in previous:
-        for k in keys[:2]:
+    for record in (history.values() if check_history else ()):
+        if not isinstance(record,dict) or "card" not in record:
+            continue
+        old = record["card"]
+        if card.get("id") and card["id"] == old.get("reserve_id"):
+            raise ValueError("이미 사용한 예비 질문")
+        for k in keys:
             if SequenceMatcher(None,normalized(old[k]),normalized(card[k])).ratio()>=0.82:
-                raise ValueError("이전 질문과 유사하여 중단")
-    return {k:card[k] for k in [*keys,"hashtags"]} | {"date":key}
+                raise ValueError("이전 질문과 유사하여 제외")
+    return {k:card[k] for k in (*keys,"hashtags")} | {"date":day or key}
+
+def reserves():
+    try:
+        bank = json.loads(env.get("TN_RESERVE_V1",""))
+    except ValueError:
+        raise SystemExit("예비 질문 설정을 확인하세요.") from None
+    if not isinstance(bank,dict):
+        raise SystemExit("예비 질문 묶음 형식 오류")
+    return bank
+
+def check_reserves():
+    from datetime import timedelta
+    from tempfile import TemporaryDirectory
+    bank = reserves()
+    ids, texts = set(), set()
+    with TemporaryDirectory() as tmp:
+        for n in range(7):
+            bucket = bank[str(n)]
+            if len(bucket)!=10:
+                raise SystemExit("요일별 10개가 필요합니다.")
+            day = today + timedelta(days=n-today.weekday())
+            for row in bucket:
+                if row["id"] in ids or not row["id"].startswith(f"v1-{n+1}-"):
+                    raise SystemExit("중복 또는 잘못된 질문 ID")
+                ids.add(row["id"])
+                # A used question is still valid inventory for this offline check.
+                card = checked_card(row, day.isoformat(), check_history=False)
+                for k in ("question_ko","question_en"):
+                    value=normalized(card[k])
+                    if value in texts:
+                        raise SystemExit("동일 문장 중복")
+                    texts.add(value)
+                render(card,Path(tmp)/"card.jpg")
+                finish_slides(Path(tmp),card)
+            print(f"요일 {n+1}: 예비 질문 10개, 카드 20장 렌더링 완료")
 
 CAPTION_KO = "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요."
 CAPTION_EN = "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
@@ -123,16 +176,47 @@ def cloud_url(filename):
     with (folder/filename).open("rb") as image:
         return api("Cloudinary","POST",base+"/image/upload",files={"file":image},data=data)["secure_url"]
 
-def create_card(target):
-    card=generate()
-    try:
-        render(card,target/"card.jpg")
-    except QuestionTooLong:
-        print("질문 공간을 초과해 짧은 질문으로 한 번 다시 생성합니다.", flush=True)
-        card=generate(previous_draft=card)
-        render(card,target/"card.jpg")
-    finish_slides(target, card)
+def make_slides(target, card):
+    render(card,target/"card.jpg")
+    finish_slides(target,card)
     return card
+
+def create_card(target):
+    # At most three calls in total, leaving time for the carousel within 8 min.
+    primary = env.get("GEMINI_MODEL","").strip()
+    models = []
+    if re.fullmatch(r"gemini-[a-z0-9.-]+",primary):
+        models.extend([primary,primary])
+    if FALLBACK_MODEL != primary:
+        models.append(FALLBACK_MODEL)
+    for i,model in enumerate(models):
+        if i and model == models[i-1]:
+            time.sleep(5)
+        try:
+            card = generate(model)
+            card["source_model"] = model
+            return make_slides(target,card)
+        except SkipGeneration as exc:
+            print(f"{exc}. 이번 실행은 추가 호출 없이 예비 질문을 사용합니다.",flush=True)
+            break
+        except (ValueError,KeyError,TypeError,IndexError,AttributeError) as exc:
+            # No raw model replies or authentication headers in public logs.
+            detail = str(exc) if re.fullmatch(r"HTTP [0-9]{3}|ReadTimeout|ConnectTimeout|ConnectionError",str(exc)) else type(exc).__name__
+            print(f"Gemini {model} ({i+1}/{len(models)}) {detail}",flush=True)
+    n = today.weekday()
+    bucket = reserves().get(str(n),[])
+    for row in bucket:
+        if not isinstance(row,dict) or not str(row.get("id","")).startswith(f"v1-{n+1}-"):
+            continue
+        try:
+            card = checked_card(row)
+            card["reserve_id"] = row["id"]
+            make_slides(target,card)
+        except ValueError:
+            continue
+        print(f"예비 질문 선택: {card['reserve_id']}",flush=True)
+        return card
+    raise SystemExit("해당 요일의 미사용 예비 질문이 없습니다. 보충 후 재시도하세요.")
 
 def instagram_settings():
     version = env.get("IG_VERSION", "").strip().lower()
@@ -191,6 +275,11 @@ def wait_ready(base, container, header):
         raise ValueError("처리 대기 시간 초과")
 
 def run(mode):
+    if mode == "check_reserve":
+        return check_reserves()
+    if mode == "daily" and key in REVIEW_DATES:
+        print("오늘은 수동 승인 대기 중입니다.")
+        return
     if mode == "daily" and datetime.now(ZoneInfo("Europe/Oslo")).hour < 8:
         return
     if "_paused" in history:

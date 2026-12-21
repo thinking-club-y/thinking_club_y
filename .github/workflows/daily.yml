@@ -14,7 +14,7 @@ on:
       mode:
         type: choice
         description: 실행 단계
-        options: [preview, sample, preflight, publish]
+        options: [preview, sample, preflight, publish, check_reserve]
         default: preview
       approval:
         type: string
@@ -66,6 +66,7 @@ jobs:
           MODE: ${{ inputs.mode || 'daily' }}
           FREE_CONFIRMED: ${{ vars.FREE_CONFIRMED }}
           PUBLISH_APPROVED: ${{ ((inputs.mode == 'publish' && inputs.approval == 'PUBLISH') || (github.event_name == 'schedule' && vars.AUTO_ENABLED == 'YES')) && 'YES' || 'NO' }}
+          TN_RESERVE_V1: ${{ secrets.TN_RESERVE_V1 }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           IG_VERSION: ${{ vars.IG_VERSION || secrets.IG_VERSION || 'v27.0' }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
