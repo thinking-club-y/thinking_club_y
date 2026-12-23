@@ -1,0 +1,32 @@
+[
+  {
+    "question_en": "What kind of evidence do the unrecorded memories of ordinary lives offer in the search for historical truth?",
+    "question_ko": "기록되지 않은 평범한 삶의 기억은 역사의 진실을 찾는 데 어떤 증거가 되는가?",
+    "hashtags": [
+      "#History",
+      "#역사",
+      "#OralHistory",
+      "#구술사",
+      "#HistoricalTruth"
+    ],
+    "date": "2026-12-23",
+    "source_model": "gemini-3.5-flash-lite",
+    "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+    "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+  },
+  {
+    "question_en": "What came to mind as you read this question? Share your thoughts in the comments.",
+    "question_ko": "이 질문을 읽고 어떤 생각이 떠올랐나요? 댓글로 들려주세요.",
+    "hashtags": [
+      "#History",
+      "#역사",
+      "#OralHistory",
+      "#구술사",
+      "#HistoricalTruth"
+    ],
+    "date": "2026-12-23",
+    "source_model": "gemini-3.5-flash-lite",
+    "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+    "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+  }
+]
