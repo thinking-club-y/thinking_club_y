@@ -257,7 +257,7 @@
     "media_id": "18006554918813159"
   },
   "2026-12-25": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "Am I still obliged to keep a promise if no one expects me to?",
       "question_ko": "아무도 내가 약속을 지킬 거라고 기대하지 않아도 그 약속을 지킬 의무가 있을까?",
@@ -273,6 +273,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17972920314228040"
+    "container": "17972920314228040",
+    "media_id": "18132842483513996"
   }
 }
