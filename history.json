@@ -277,7 +277,7 @@
     "media_id": "18132842483513996"
   },
   "2026-12-26": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "When should foreign residents who have lived in a city for years be allowed to vote in local elections?",
       "question_ko": "한 도시에 오래 산 외국인 주민에게 어떤 조건에서 지방선거 투표권을 줘야 할까?",
@@ -293,6 +293,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17973033741228040"
+    "container": "17973033741228040",
+    "media_id": "18105252842428306"
   }
 }
