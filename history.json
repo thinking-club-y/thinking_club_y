@@ -297,7 +297,7 @@
     "media_id": "18105252842428306"
   },
   "2026-12-27": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "Does familiar art loved by the public or new art supported by a minority more accurately record the spirit of an age?",
       "question_ko": "대중이 사랑하는 익숙한 예술과 소수가 지지하는 새로운 예술 중 무엇이 시대의 정신을 더 정확히 기록하는가?",
@@ -314,6 +314,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17973153951228040"
+    "container": "17973153951228040",
+    "media_id": "17984919698918623"
   }
 }
