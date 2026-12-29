@@ -339,7 +339,7 @@
     "media_id": "18101717951138294"
   },
   "2026-12-29": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "Why do we dwell longer on the judgments of others than on our own actual achievements?",
       "question_ko": "사람들은 왜 자신이 한 성취보다 타인이 내린 평가에 더 오래 마음을 쓰게 되는가?",
@@ -356,6 +356,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17973384636228040"
+    "container": "17973384636228040",
+    "media_id": "18049360460832473"
   }
 }
