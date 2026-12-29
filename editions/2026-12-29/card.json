@@ -1,0 +1,32 @@
+[
+  {
+    "question_en": "Why do we dwell longer on the judgments of others than on our own actual achievements?",
+    "question_ko": "사람들은 왜 자신이 한 성취보다 타인이 내린 평가에 더 오래 마음을 쓰게 되는가?",
+    "hashtags": [
+      "#심리학",
+      "#타인의시선",
+      "#자존감",
+      "#Psychology",
+      "#SelfEsteem"
+    ],
+    "date": "2026-12-29",
+    "source_model": "gemini-3.5-flash-lite",
+    "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+    "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+  },
+  {
+    "question_en": "What came to mind as you read this question? Share your thoughts in the comments.",
+    "question_ko": "이 질문을 읽고 어떤 생각이 떠올랐나요? 댓글로 들려주세요.",
+    "hashtags": [
+      "#심리학",
+      "#타인의시선",
+      "#자존감",
+      "#Psychology",
+      "#SelfEsteem"
+    ],
+    "date": "2026-12-29",
+    "source_model": "gemini-3.5-flash-lite",
+    "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+    "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+  }
+]
