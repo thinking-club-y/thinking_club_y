@@ -358,5 +358,24 @@
     "format": "carousel",
     "container": "17973384636228040",
     "media_id": "18049360460832473"
+  },
+  "2026-12-30": {
+    "state": "draft",
+    "card": {
+      "question_en": "Is the victor's narrative in historical records a tool of domination, or an inevitable choice to maintain order amidst chaos?",
+      "question_ko": "역사적 기록에서 승자의 서사는 지배의 도구인가, 아니면 혼란 속 질서를 유지하기 위한 불가피한 선택인가?",
+      "hashtags": [
+        "#History",
+        "#HistoricalTruth",
+        "#역사",
+        "#역사기록",
+        "#관점"
+      ],
+      "date": "2026-12-30",
+      "source_model": "gemini-3.5-flash-lite",
+      "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+      "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+    },
+    "format": "carousel"
   }
 }
