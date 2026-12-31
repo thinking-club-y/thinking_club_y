@@ -381,7 +381,7 @@
     "media_id": "18446507389197620"
   },
   "2026-12-31": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "When cars help countless people move safely, is it acceptable if their efficiency takes away our joy of walking along the road?",
       "question_ko": "자동차가 수많은 사람의 안전한 이동을 도울 때, 그 효율성이 도로를 지나는 우리의 걷는 즐거움을 빼앗아도 괜찮을까?",
@@ -398,6 +398,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17973616482228040"
+    "container": "17973616482228040",
+    "media_id": "18068762636799234"
   }
 }
