@@ -400,5 +400,23 @@
     "format": "carousel",
     "container": "17973616482228040",
     "media_id": "18068762636799234"
+  },
+  "2027-01-01": {
+    "state": "draft",
+    "card": {
+      "question_en": "Does doing a good deed for praise make it less morally valuable?",
+      "question_ko": "칭찬을 받고 싶어서 한 선행은 그 동기 때문에 도덕적 가치가 줄어들까?",
+      "hashtags": [
+        "#철학",
+        "#선의",
+        "#Philosophy",
+        "#ThinkingNote"
+      ],
+      "date": "2027-01-01",
+      "reserve_id": "v1-5-02",
+      "caption_ko": "언제부턴가 한 가지 질문을 오래 생각하는 게 어려워졌어요. 다시 깊이 생각하고 싶어 Thinking Note를 시작했어요. 같은 질문이 여러분에겐 어떻게 다가왔는지, 댓글로 들려주세요.",
+      "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
+    },
+    "format": "carousel"
   }
 }
