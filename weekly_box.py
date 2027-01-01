@@ -20,8 +20,8 @@ def recipient():
 
 def check(day, caption, slides):
     d = date.fromisoformat(day)
-    if d.isoformat() != day or d.weekday() not in (2, 6):
-        raise ValueError("Use a Wednesday or Sunday KST")
+    if d.isoformat() != day or d.weekday() not in (2, 5):
+        raise ValueError("Use a Wednesday or Saturday KST")
     if not caption.strip() or len(caption)>2200 or not 2 <= len(slides) <= 10:
         raise ValueError("Caption or slide count")
     for item in slides:

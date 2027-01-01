@@ -97,7 +97,7 @@ def run():
     day=t.date().isoformat()
     target=t.replace(hour=20,minute=0,second=0,microsecond=0)
     path=Path("weekly/approved")/(day+".box")
-    if t.weekday() not in (2,6) or not path.is_file() or not -1800<=(t-target).total_seconds()<0:
+    if t.weekday() not in (2,5) or not path.is_file() or not -1800<=(t-target).total_seconds()<0:
         print("No approved slot or outside preparation window.")
         return
     if gh("GET","/git/ref/"+marker(day,"reserved"),missing=True):

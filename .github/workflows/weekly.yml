@@ -5,8 +5,8 @@ on:
     paths: ['.github/workflows/weekly.yml', 'weekly_box.py', 'weekly.py']
   workflow_dispatch:
   schedule:
-    # UTC, Wednesday and Sunday. Backup if the first runner is delayed.
-    - cron: '33,48 10 * * 0,3'
+    # UTC, Wednesday and Saturday. Backup if the first runner is delayed.
+    - cron: '33,48 10 * * 3,6'
 permissions:
   contents: write
 concurrency:
