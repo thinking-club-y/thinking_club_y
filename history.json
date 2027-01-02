@@ -422,7 +422,7 @@
     "media_id": "18505357552129192"
   },
   "2027-01-02": {
-    "state": "publishing",
+    "state": "published",
     "card": {
       "question_en": "Should a country prioritize accepting refugees fleeing immediate danger over its own citizens' economic stability?",
       "question_ko": "국가는 자국민의 경제적 안정보다 당장의 위험을 피해 도망친 난민의 수용을 우선해야 하는가?",
@@ -439,6 +439,7 @@
       "caption_en": "I started Thinking Note when I realized how rarely I sat with a question long enough to think it through. I’m curious where today’s question takes you. Share your thoughts in the comments."
     },
     "format": "carousel",
-    "container": "17973948618228040"
+    "container": "17973948618228040",
+    "media_id": "18108631868533898"
   }
 }
