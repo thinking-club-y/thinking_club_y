@@ -1,5 +1,5 @@
 """Isolated Thinking Note editorial publisher. Never touch daily history or Gemini."""
-import json, base64, hashlib, os, sys, time
+import base64, hashlib, os, sys, time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -86,11 +86,7 @@ def current(day,digest):
 def run():
     if E.get("GITHUB_REF")!="refs/heads/main":
         return
-    recovery = (E["GITHUB_EVENT_NAME"]=="push" and now().date().isoformat()=="2027-01-02"
-                and E.get("GITHUB_RUN_ATTEMPT")=="1" and E.get("GITHUB_EVENT_PATH")
-                and json.loads(Path(E["GITHUB_EVENT_PATH"]).read_text()).get("head_commit",{}).get("message","").strip()=="Handle delayed weekly runners and recover approved Jan 2 carousel once"
-                and json.loads(Path(E["GITHUB_EVENT_PATH"]).read_text()).get("before")=="6fc5a463d7fd43965a9b455592ae031201cac7fc")
-    if E["GITHUB_EVENT_NAME"]!="schedule" and not recovery:
+    if E["GITHUB_EVENT_NAME"]!="schedule":
         initialize()
         account()
         print("Key and account verified. No publication.")
@@ -102,7 +98,7 @@ def run():
     day=t.date().isoformat()
     target=t.replace(hour=20,minute=0,second=0,microsecond=0)
     path=Path("weekly/approved")/(day+".box")
-    grace = 3600 if recovery else 1200
+    grace = 1200  # Allow up to 20 minutes for delayed GitHub schedules.
     if t.weekday() not in (2,5) or not path.is_file():
         print("No approved weekly carousel",day)
         return
@@ -115,24 +111,12 @@ def run():
     print("Approved slot",day,"start offset seconds",int((t-target).total_seconds()))
     data=path.read_bytes()
     digest=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
-    if recovery and digest!="6f2d4374f64c08d8adc0bdcaa528b544e91bf577":
-        raise RuntimeError("Unexpected recovery payload")
     if not current(day,digest):
         print("Approval withdrawn or replaced")
         return
     caption,slides=unpack(day,data)
     base,uid,headers=account()
     user=base+uid
-    if recovery:
-        recent=call("GET",user+"/media",headers=headers,params={"fields":"id,caption,media_type","limit":25})["data"]
-        if not isinstance(recent,list):
-            raise RuntimeError("Recent media unavailable")
-        for post in recent:
-            if post.get("media_type")=="CAROUSEL_ALBUM" and "".join(post.get("caption","").split())=="".join(caption.split()):
-                mark(day,"published")
-                print("Verified existing carousel",day)
-                return
-        print("No matching recent carousel",day)
     children=[]
     for i,slide in enumerate(slides):
         if (now()-target).total_seconds()>=grace:
