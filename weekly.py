@@ -1,5 +1,5 @@
 """Isolated Thinking Note editorial publisher. Never touch daily history or Gemini."""
-import base64, hashlib, os, sys, time
+import json, base64, hashlib, os, sys, time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -86,32 +86,58 @@ def current(day,digest):
 def run():
     if E.get("GITHUB_REF")!="refs/heads/main":
         return
-    if E["GITHUB_EVENT_NAME"]!="schedule":
+    recovery = (E["GITHUB_EVENT_NAME"]=="push" and now().date().isoformat()=="2027-01-02"
+                and E.get("GITHUB_RUN_ATTEMPT")=="1" and E.get("GITHUB_EVENT_PATH")
+                and json.loads(Path(E["GITHUB_EVENT_PATH"]).read_text()).get("head_commit",{}).get("message","").strip()=="Handle delayed weekly runners and recover approved Jan 2 carousel once"
+                and json.loads(Path(E["GITHUB_EVENT_PATH"]).read_text()).get("before")=="6fc5a463d7fd43965a9b455592ae031201cac7fc")
+    if E["GITHUB_EVENT_NAME"]!="schedule" and not recovery:
         initialize()
         account()
         print("Key and account verified. No publication.")
         return
     if E.get("ENABLED")!="YES" or E.get("FREE_CONFIRMED")!="YES":
+        print("Weekly publishing disabled by configuration")
         return
     t=now()
     day=t.date().isoformat()
     target=t.replace(hour=20,minute=0,second=0,microsecond=0)
     path=Path("weekly/approved")/(day+".box")
-    if t.weekday() not in (2,5) or not path.is_file() or not -1800<=(t-target).total_seconds()<0:
-        print("No approved slot or outside preparation window.")
+    grace = 3600 if recovery else 1200
+    if t.weekday() not in (2,5) or not path.is_file():
+        print("No approved weekly carousel",day)
         return
-    if gh("GET","/git/ref/"+marker(day,"reserved"),missing=True):
-        return
+    for status in ("published","reserved"):
+        if gh("GET","/git/ref/"+marker(day,status),missing=True):
+            print("Weekly slot already marked",day,status)
+            return
+    if not -1800 <= (t-target).total_seconds() < grace:
+        raise RuntimeError("Outside weekly publication window")
+    print("Approved slot",day,"start offset seconds",int((t-target).total_seconds()))
     data=path.read_bytes()
     digest=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+    if recovery and digest!="6f2d4374f64c08d8adc0bdcaa528b544e91bf577":
+        raise RuntimeError("Unexpected recovery payload")
     if not current(day,digest):
+        print("Approval withdrawn or replaced")
         return
     caption,slides=unpack(day,data)
     base,uid,headers=account()
     user=base+uid
+    if recovery:
+        recent=call("GET",user+"/media",headers=headers,params={"fields":"id,caption,media_type","limit":25})["data"]
+        if not isinstance(recent,list):
+            raise RuntimeError("Recent media unavailable")
+        for post in recent:
+            if post.get("media_type")=="CAROUSEL_ALBUM" and "".join(post.get("caption","").split())=="".join(caption.split()):
+                mark(day,"published")
+                print("Verified existing carousel",day)
+                return
+        print("No matching recent carousel",day)
     children=[]
     for i,slide in enumerate(slides):
-        if now()>=target or not current(day,digest):
+        if (now()-target).total_seconds()>=grace:
+            raise RuntimeError("Weekly preparation deadline exceeded")
+        if not current(day,digest):
             return
         url=upload(slide,day,i)
         child=call("POST",user+"/media",headers=headers,data={"image_url":url,"is_carousel_item":"true"})["id"]
@@ -124,11 +150,11 @@ def run():
     if not current(day,digest):
         return
     time.sleep(max(0,(target-now()).total_seconds()))
-    if not 0<=(now()-target).total_seconds()<60:
+    if not 0<=(now()-target).total_seconds()<grace:
         raise RuntimeError("Missed slot")
     # Atomic create. Even an ambiguous network result must never trigger a second publish.
     mark(day,"reserved")
-    if not current(day,digest) or not 0<=(now()-target).total_seconds()<60:
+    if not current(day,digest) or not 0<=(now()-target).total_seconds()<grace:
         raise RuntimeError("Cancelled or missed slot")
     result=call("POST",user+"/media_publish",headers=headers,data={"creation_id":container})
     if not result.get("id"):
